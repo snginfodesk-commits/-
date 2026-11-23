@@ -17,6 +17,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מעקב פיננסי">
 <title>טבלת מעקב פיננסי</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
 <style>
@@ -186,6 +190,21 @@ tr.tot td{font-weight:700}
 .auth .pw .slash{display:none}
 .auth .pw button[aria-pressed="true"] .slash{display:inline}
 .auth .msg{min-height:1.4em;font-size:14px}
+.tip{border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:14px}
+.tip summary{display:flex;align-items:center;gap:9px;padding:11px 14px;cursor:pointer;list-style:none;color:var(--ink)}
+.tip summary::-webkit-details-marker{display:none}
+.tip summary svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linecap:round}
+.tip summary span{flex:1}
+.tip summary i{font-style:normal;color:var(--muted);transition:transform .15s}
+.tip[open] summary i{transform:rotate(-90deg)}
+.tip>div{padding:0 14px 12px}
+.how b{display:block;margin:10px 0 4px}
+.how ol{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:3px}
+.how p{margin:10px 0 0;color:var(--muted);font-size:13px}
+.hometip{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:14px}
+.hometip span{flex:1;min-width:0}
+.hometip button{border:0;background:none;padding:6px 4px;font-weight:500;color:var(--gold);white-space:nowrap}
+.hometip button.x{color:var(--muted)}
 .auth .msg.ok{color:var(--ink);background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-weight:500} .auth .msg.bad{color:var(--bad)}
 .auth .a-title{margin:0;font-size:18px;font-family:var(--font-num);color:var(--ink);letter-spacing:0}
 .auth .a-info{font-size:14px;color:var(--ink);background:var(--bg);border-radius:12px;padding:12px}
@@ -220,6 +239,7 @@ tr.tot td{font-weight:700}
     <div id="a-google-wrap" hidden><div class="or">או</div><button class="btn" id="a-google" type="button" style="margin-top:12px">כניסה עם Google</button></div>
   </form></div>
   <div class="links"><button class="link" id="a-toggle" type="button" hidden>יש לי כבר חשבון. כניסה</button><button class="link" id="a-forgot" type="button">שכחתי סיסמה</button></div>
+  <details class="tip" id="a-tip"><summary><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>כדאי לשמור את האתר במסך הבית של הטלפון</span><i>›</i></summary><div id="a-tip-body"></div></details>
 </main>
 <div class="app" id="app" dir="rtl" lang="he" hidden>
   <div class="top">
@@ -348,6 +368,7 @@ function boot(){
   $('a-resend').addEventListener('click',async()=>{const email=$('a-email').value.trim();if(!email)return msg('צריך למלא קודם את כתובת האימייל.');$('a-resend').disabled=true;
     try{const r=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:back}});if(r.error)showErr(r.error);else msg('שלחנו שוב מייל אישור לכתובת '+email+'. בדקו גם בתיקיית הספאם.',1)}catch(e){showErr(e)}
     $('a-resend').disabled=false});
+  $('a-tip-body').innerHTML=installHelp();$('a-tip').hidden=installed();
   $('a-eye').addEventListener('click',()=>showPw($('a-pass').type==='password'));
   $('a-toggle').addEventListener('click',()=>setAuth('login'));
   $('a-new').addEventListener('click',()=>{setAuth('signup');window.scrollTo(0,0);$('a-email').focus()});
@@ -356,6 +377,15 @@ function boot(){
 }
 function acctSheet(){openSheet('<h3>החשבון שלי</h3>'+(sb?'<div class="kv"><span>מחובר/ת כ</span><span dir="ltr">'+esc(userEmail)+'</span></div><div class="btns"><button class="btn" data-act="close">סגירה</button><button class="btn del" data-act="logout">התנתקות</button></div>'
   :'<div class="banner">האתר עדיין לא מחובר למסד נתונים, ולכן אין הרשמה והנתונים נשמרים רק בדפדפן הזה. ההוראות לחיבור נמצאות בקובץ README.</div><div class="btns"><button class="btn" data-act="close">סגירה</button></div>'))}
+
+/* ---------- keeping the site on the phone's home screen ---------- */
+const UA=navigator.userAgent||'',isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isAndroid=/Android/.test(UA);
+const installed=()=>{try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+function installHelp(){const ios='<b>באייפון (Safari)</b><ol><li>לוחצים על כפתור השיתוף בתחתית המסך (ריבוע עם חץ למעלה).</li><li>גוללים ובוחרים "הוסף למסך הבית".</li><li>לוחצים "הוסף".</li></ol>',
+  and='<b>באנדרואיד (Chrome)</b><ol><li>לוחצים על שלוש הנקודות בפינה העליונה.</li><li>בוחרים "הוספה למסך הבית" או "התקנת האפליקציה".</li><li>מאשרים.</li></ol>';
+  return '<div class="how">'+(isIOS?ios:isAndroid?and:ios+and)+'<p>אחרי זה מופיע במסך הבית סמל של צמד ברזל, והאתר נפתח בלחיצה אחת כמו אפליקציה רגילה.</p></div>'}
+const TIPKEY='home-budget-tip';
+function tipSeen(){try{return localStorage.getItem(TIPKEY)==='1'}catch(e){return false}}
 
 /* ---------- views ---------- */
 function gline(g,act,plan,inc){const c='--c:var(--g-'+g+')';const pct=plan>0?Math.min(100,act/plan*100):(act>0?100:0);const over=plan>0&&act>plan;
@@ -367,6 +397,7 @@ function txRow(x){const c=catById(x.c);const inc=c&&c.g==='inc';
 function vHome(){const t=monthTotals(ym),p=planTotals();let h='';
   h+='<div class="hero"><div><div class="lbl">תזרים החודש (הכנסות פחות הוצאות)</div><div class="big">'+fmt(t.flow)+'</div></div>'+
      '<div class="row"><div><span class="lbl">הכנסות</span>'+fmt(t.inc)+'</div><div><span class="lbl">הוצאות</span>'+fmt(t.exp)+'</div><div><span class="lbl">פנוי להשקעה</span>'+fmt(t.free)+'</div></div></div>';
+  if(sb&&!installed()&&!tipSeen())h+='<div class="hometip"><span>כדאי לשמור את האתר במסך הבית של הטלפון, כדי לחזור אליו בלחיצה.</span><button data-act="tip-how">איך?</button><button class="x" data-act="tip-ok">הבנתי</button></div>';
   const qc=S.cats.filter(c=>c.q);
   if(qc.length)h+='<h2>הוספה מהירה</h2><div class="qrow">'+qc.map(c=>'<button class="qbtn" data-quick="'+c.id+'" style="--c:var(--g-'+c.g+')"><i class="dot"></i><span>'+esc(c.name)+'</span></button>').join('')+'</div>';
   if(!hasAny())h+='<div class="card"><ol class="steps"><li><span class="k">1</span><span><b>מגדירים תכנון.</b> בלשונית "תכנון חודשי" מזינים כמה מתכננים להוציא ולהכניס בכל קטגוריה.</span></li><li><span class="k">2</span><span><b>מוסיפים תנועות.</b> בכפתור "+ תנועה" רושמים כל הוצאה או הכנסה.</span></li><li><span class="k">3</span><span><b>עוקבים.</b> כאן רואים כמה נשאר החודש, וב"שנתי" את כל השנה.</span></li></ol></div>';
@@ -489,6 +520,8 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('button,a');if(
     S.rec=recs().filter(r=>r.id!==d.id);saveMeta();closeSheet();return render()}
   if(d.newcat)return catSheet(null,d.newcat);
   if(d.act==='close')return closeSheet();
+  if(d.act==='tip-how')return openSheet('<h3>שמירה במסך הבית</h3>'+installHelp()+'<div class="btns"><button class="btn pri" data-act="tip-ok">הבנתי</button></div>');
+  if(d.act==='tip-ok'){try{localStorage.setItem(TIPKEY,'1')}catch(e){}closeSheet();return render()}
   if(d.act==='tx-save'){const a=num($('f-a').value),c=$('f-c').value,dd=$('f-d').value;
     if(!(a>0))return $('f-err').textContent='צריך להזין סכום גדול מאפס.';
     if(!c)return $('f-err').textContent='צריך לבחור קטגוריה.';
